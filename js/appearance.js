@@ -20,6 +20,8 @@ H5P.MultiChoiceCFRD = H5P.MultiChoiceCFRD || {};
     labelPrefixText: '#333333',
     questionFontSize: 1,
     contextFontSize: 1,
+    contextTextPaddingX: 0,
+    contextMediaPaddingX: 0,
     correctBackground: '#b6e4ce',
     correctText: '#255c41',
     wrongBackground: '#fbd7d8',
@@ -99,6 +101,8 @@ H5P.MultiChoiceCFRD = H5P.MultiChoiceCFRD || {};
     alternativeBorderRadius: '--mc-alternative-border-radius',
     questionFontSize: '--mc-question-font-size',
     contextFontSize: '--mc-context-font-size',
+    contextTextPaddingX: '--mc-context-text-padding-x',
+    contextMediaPaddingX: '--mc-context-media-padding-x',
     selectionIconSize: '--mc-selection-icon-size'
   };
 
@@ -157,6 +161,23 @@ H5P.MultiChoiceCFRD = H5P.MultiChoiceCFRD || {};
     return (value === undefined || value === null || value === '') ?
       fallback :
       String(value);
+  }
+
+  /**
+   * Prefer primary when set; otherwise fallback (legacy flat fields).
+   *
+   * @param {*} primary
+   * @param {*} fallback
+   * @returns {*}
+   */
+  function pickValue(primary, fallback) {
+    if (primary !== undefined && primary !== null && primary !== '') {
+      return primary;
+    }
+    if (fallback !== undefined && fallback !== null && fallback !== '') {
+      return fallback;
+    }
+    return primary !== undefined && primary !== null ? primary : fallback;
   }
 
   /**
@@ -368,6 +389,7 @@ H5P.MultiChoiceCFRD = H5P.MultiChoiceCFRD || {};
   function readAppearanceFields(appearance) {
     var alt = (appearance && appearance.alternativeColors) || {};
     var text = (appearance && appearance.textColors) || {};
+    var context = (appearance && appearance.contextAppearance) || {};
     var correct = (appearance && appearance.correctColors) || {};
     var wrong = (appearance && appearance.wrongColors) || {};
     var icons = (appearance && appearance.iconColors) || {};
@@ -404,9 +426,11 @@ H5P.MultiChoiceCFRD = H5P.MultiChoiceCFRD || {};
       alternativeProgressHoverText: alt.progressHoverText,
       alternativeBorderRadius: alt.borderRadius,
       questionText: text.question,
-      contextText: text.context,
+      contextText: pickValue(context.textColor, text.context),
       questionFontSize: text.questionFontSize,
-      contextFontSize: text.contextFontSize,
+      contextFontSize: pickValue(context.fontSize, text.contextFontSize),
+      contextTextPaddingX: pickValue(context.textPaddingX, text.contextTextPaddingX),
+      contextMediaPaddingX: pickValue(context.mediaPaddingX, text.contextMediaPaddingX),
       labelPrefixText: text.labelPrefix,
       questionBackground: questionArea.background,
       questionPadding: questionArea.padding,

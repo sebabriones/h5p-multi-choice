@@ -763,7 +763,7 @@
                                          },
                                          {
                                              "label":  "Texto",
-                                             "description":  "Colores y tamaños de letra del texto de la pregunta y del contexto.",
+                                             "description":  "Colores y tamaño de letra de la pregunta y del prefijo de etiqueta de alternativa.",
                                              "fields":  [
                                                             {
                                                                 "label":  "Color de texto de la pregunta"
@@ -773,6 +773,15 @@
                                                                 "description":  "Tamaño relativo al área de juego (em). El valor por defecto es 1."
                                                             },
                                                             {
+                                                                "label":  "Color del prefijo de etiqueta de alternativa"
+                                                            }
+                                                        ]
+                                         },
+                                         {
+                                             "label":  "Contexto",
+                                             "description":  "Colores, tamaño de letra y relleno horizontal del panel de contexto (texto y medio).",
+                                             "fields":  [
+                                                            {
                                                                 "label":  "Color de texto del contexto"
                                                             },
                                                             {
@@ -780,7 +789,12 @@
                                                                 "description":  "Tamaño relativo al área de juego (em). El valor por defecto es 1."
                                                             },
                                                             {
-                                                                "label":  "Color del prefijo de etiqueta de alternativa"
+                                                                "label":  "Relleno horizontal del texto de contexto",
+                                                                "description":  "Relleno izquierdo y derecho del texto de contexto, relativo al área de juego (em). El valor por defecto es 0."
+                                                            },
+                                                            {
+                                                                "label":  "Relleno horizontal del medio de contexto",
+                                                                "description":  "Relleno izquierdo y derecho de la imagen o video de contexto, relativo al área de juego (em). El valor por defecto es 0."
                                                             }
                                                         ]
                                          },

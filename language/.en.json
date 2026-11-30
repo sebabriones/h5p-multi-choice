@@ -812,7 +812,7 @@
                                          },
                                          {
                                              "label":  "Text",
-                                             "description":  "Colors and font sizes for question and context text.",
+                                             "description":  "Colors and font size for the question and alternative label prefix.",
                                              "fields":  [
                                                             {
                                                                 "label":  "Question text color"
@@ -822,6 +822,15 @@
                                                                 "description":  "Text size relative to the play area (em). Default is 1."
                                                             },
                                                             {
+                                                                "label":  "Alternative label prefix color"
+                                                            }
+                                                        ]
+                                         },
+                                         {
+                                             "label":  "Context",
+                                             "description":  "Colors, font size and horizontal padding for the context panel (text and media).",
+                                             "fields":  [
+                                                            {
                                                                 "label":  "Context text color"
                                                             },
                                                             {
@@ -829,7 +838,12 @@
                                                                 "description":  "Text size relative to the play area (em). Default is 1."
                                                             },
                                                             {
-                                                                "label":  "Alternative label prefix color"
+                                                                "label":  "Context text horizontal padding",
+                                                                "description":  "Left and right padding for context text, relative to the play area (em). Default is 0."
+                                                            },
+                                                            {
+                                                                "label":  "Context media horizontal padding",
+                                                                "description":  "Left and right padding for context image or video, relative to the play area (em). Default is 0."
                                                             }
                                                         ]
                                          },
