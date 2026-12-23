@@ -2061,6 +2061,11 @@ function MultiChoiceSet(options, contentId, contentData) {
           $next.trigger('focus');
         }, 0);
       }
+
+      // Restored rounds were already checked, so they must not advance on load.
+      if (!question.suppressAnsweredEvent) {
+        self.scheduleAutoContinue(index);
+      }
     });
 
     self.questions.push(question);
@@ -2542,7 +2547,44 @@ MultiChoiceSet.prototype.showCurrent = function () {
   }
 };
 
+MultiChoiceSet.prototype.cancelAutoContinue = function () {
+  clearTimeout(this.autoContinueTimer);
+  this.autoContinueTimer = null;
+};
+
+/**
+ * Go to the next round after the configured delay, when auto continue is enabled.
+ *
+ * @param {number} index Round that was just checked
+ */
+MultiChoiceSet.prototype.scheduleAutoContinue = function (index) {
+  var self = this;
+  var behaviour = this.options.behaviour || {};
+  var question = this.questions[index];
+
+  this.cancelAutoContinue();
+
+  if (!isTruthy(behaviour.autoContinue) || this.showingResults || index !== this.currentIndex) {
+    return;
+  }
+
+  var isCorrect = question.getScore() >= question.getMaxScore();
+  var delay = parseInt(isCorrect ? behaviour.timeoutCorrect : behaviour.timeoutWrong, 10);
+  if (isNaN(delay) || delay < 0) {
+    delay = 600;
+  }
+
+  this.autoContinueTimer = setTimeout(function () {
+    self.autoContinueTimer = null;
+    if (!self.showingResults && self.currentIndex === index) {
+      self.goNext();
+    }
+  }, delay);
+};
+
 MultiChoiceSet.prototype.goNext = function () {
+  this.cancelAutoContinue();
+
   var current = this.questions[this.currentIndex];
 
   if (!current || !current.roundChecked) {
@@ -2598,6 +2640,7 @@ MultiChoiceSet.prototype.getResultsAnnouncement = function () {
 MultiChoiceSet.prototype.resetTask = function () {
   var self = this;
 
+  this.cancelAutoContinue();
   this.closeSolutionView();
   if (typeof this.removeFeedback === 'function') {
     this.removeFeedback();

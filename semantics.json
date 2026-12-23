@@ -3092,6 +3092,53 @@
         "importance": "low",
         "default": true,
         "optional": true
+      },
+      {
+        "name": "autoContinue",
+        "type": "boolean",
+        "label": "Auto continue",
+        "description": "Automatically go to the next question after the answer is checked. After the last question, the results are shown. Turn this off to make the content fully accessible when using a screen reader.",
+        "importance": "low",
+        "default": false,
+        "optional": true
+      },
+      {
+        "name": "timeoutCorrect",
+        "type": "number",
+        "label": "Timeout on correct answers",
+        "description": "Value in milliseconds",
+        "importance": "low",
+        "min": 0,
+        "default": 600,
+        "optional": true,
+        "widget": "showWhen",
+        "showWhen": {
+          "rules": [
+            {
+              "field": "autoContinue",
+              "equals": true
+            }
+          ]
+        }
+      },
+      {
+        "name": "timeoutWrong",
+        "type": "number",
+        "label": "Timeout on wrong answers",
+        "description": "Value in milliseconds",
+        "importance": "low",
+        "min": 0,
+        "default": 600,
+        "optional": true,
+        "widget": "showWhen",
+        "showWhen": {
+          "rules": [
+            {
+              "field": "autoContinue",
+              "equals": true
+            }
+          ]
+        }
       }
     ]
   },

@@ -1007,6 +1007,11 @@
   overflow-x: hidden;
 }
 
+/* Center the context vertically, like Single Choice Set. */
+.h5p-mc-has-context .h5p-mc-context {
+  justify-content: safe center;
+}
+
 .h5p-mc-context-text {
   box-sizing: border-box;
   flex: 0 0 auto;

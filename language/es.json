@@ -1168,6 +1168,18 @@
                                          {
                                              "label":  "Aplicar penalizaciones",
                                              "description":  "Si está activada, cada respuesta incorrecta seleccionada resta puntos. Si está desactivada, las respuestas incorrectas seleccionadas no reducen la puntuación."
+                                         },
+                                         {
+                                             "label":  "Avance automático",
+                                             "description":  "Pasa automáticamente a la siguiente pregunta después de comprobar la respuesta. Tras la última pregunta se muestran los resultados. Desactive esta opción para que el contenido sea totalmente accesible con un lector de pantalla."
+                                         },
+                                         {
+                                             "label":  "Tiempo de espera en respuestas correctas",
+                                             "description":  "Valor en milisegundos"
+                                         },
+                                         {
+                                             "label":  "Tiempo de espera en respuestas incorrectas",
+                                             "description":  "Valor en milisegundos"
                                          }
                                      ]
                       },
