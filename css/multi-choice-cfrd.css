@@ -801,6 +801,12 @@
   padding-top: max(calc(3.25rem * var(--mc-scale, 1)), var(--h5p-ins-tab-clearance, 2.75rem));
 }
 
+/* The play area of each round already reserves that room; do not reserve it twice. */
+.h5p-has-instructions-tab .h5p-mc-set-play-area,
+.h5p-container:has(.h5p-instructions-tab-root) .h5p-mc-set-play-area {
+  padding-top: 0;
+}
+
 .h5p-mc-play-area .h5p-question-image,
 .h5p-mc-play-area .h5p-question-introduction,
 .h5p-mc-play-area .h5p-mc-question-intro {
