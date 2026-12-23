@@ -1319,12 +1319,24 @@
   display: none !important;
 }
 
-/* Show the round scorebar at its final size, without the height reveal. */
+/* Show the round scorebar at its final size and fade it in, without the height reveal. */
 .h5p-mc-round.h5p-question.h5p-multichoice .h5p-question-scorebar {
   max-height: none !important;
   transition: none !important;
+  animation: h5p-mc-scorebar-fade 0.3s ease-out;
 }
 
+@keyframes h5p-mc-scorebar-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Keep the same footer height before and after Check, tall enough for the scorebar.
+   QuestionCFRD sets an inline height that counts the bottom margin twice. */
 .h5p-mc-round .h5p-question-buttons,
 .h5p-mc-round .h5p-question-buttons.h5p-question-buttons-all-hidden {
   display: flex !important;
@@ -1333,8 +1345,8 @@
   align-items: center;
   gap: 0.5em;
   height: auto;
-  min-height: 0;
-  max-height: none;
+  min-height: 2.5em !important;
+  max-height: none !important;
   overflow: visible;
 }
 

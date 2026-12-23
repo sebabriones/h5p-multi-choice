@@ -242,7 +242,8 @@ function normalizeInlineEvaluationLayout($container) {
   $scorebar = $container.children('.h5p-question-scorebar');
   $buttons = $container.children('.h5p-question-buttons');
 
-  if ($scorebar.length && $buttons.length) {
+  // Reinserting an element restarts its CSS animation, so skip it when already in place.
+  if ($scorebar.length && $buttons.length && !$scorebar.next().is($buttons)) {
     $scorebar.insertBefore($buttons);
   }
 
@@ -654,6 +655,9 @@ H5P.MultiChoiceCFRD = function (options, contentId, contentData) {
         hoistFeedbackPopupToPlayArea(self);
       }
       else if (self.$container && self.$container.length) {
+        // QuestionCFRD inserts the scorebar inside the play area. Move it to the
+        // footer before the browser paints, so it does not push the alternatives.
+        normalizeInlineEvaluationLayout(self.$container);
         scheduleInlineEvaluationLayout(self.$container, self);
       }
 
