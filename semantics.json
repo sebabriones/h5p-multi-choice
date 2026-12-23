@@ -934,11 +934,39 @@
     ]
   },
   {
-    "name": "context",
+    "name": "contextMode",
+    "type": "select",
+    "label": "Context mode",
+    "importance": "medium",
+    "description": "Use one shared context for every question, or a different context per question.",
+    "default": "perQuestion",
+    "options": [
+      {
+        "value": "perQuestion",
+        "label": "Per question"
+      },
+      {
+        "value": "general",
+        "label": "General (same for all questions)"
+      }
+    ]
+  },
+  {
+    "name": "generalContext",
     "type": "group",
-    "label": "Context (optional)",
-    "importance": "low",
+    "label": "General context",
+    "importance": "medium",
     "optional": true,
+    "description": "Shown beside every question. Upload the image once.",
+    "widget": "showWhen",
+    "showWhen": {
+      "rules": [
+        {
+          "field": "contextMode",
+          "equals": "general"
+        }
+      ]
+    },
     "fields": [
       {
         "name": "text",
@@ -947,7 +975,7 @@
         "label": "Context text",
         "importance": "medium",
         "optional": true,
-        "description": "Optional supporting text shown beside the question.",
+        "description": "Optional supporting text shown beside every question.",
         "tags": [
           "p",
           "br",
@@ -975,7 +1003,7 @@
               "H5P.Image 1.1"
             ],
             "optional": true,
-            "description": "Optional image shown beside the question."
+            "description": "Optional image shown beside every question."
           },
           {
             "name": "disableImageZooming",
@@ -999,118 +1027,210 @@
     ]
   },
   {
-    "name": "question",
-    "type": "text",
-    "importance": "medium",
-    "widget": "html",
-    "label": "Question",
-    "enterMode": "p",
-    "tags": [
-      "strong",
-      "em",
-      "u",
-      "sub",
-      "sup",
-      "h2",
-      "h3",
-      "pre",
-      "code"
-    ]
-  },
-  {
-    "name": "answers",
+    "name": "questions",
     "type": "list",
+    "label": "List of questions",
     "importance": "high",
-    "label": "Available options",
-    "entity": "option",
+    "entity": "question",
     "min": 1,
-    "defaultNum": 2,
+    "defaultNum": 1,
     "field": {
-      "name": "answer",
+      "name": "questionItem",
       "type": "group",
-      "label": "Option",
+      "isSubContent": true,
+      "label": "Question & options",
       "importance": "high",
       "fields": [
         {
-          "name": "text",
+          "name": "question",
           "type": "text",
           "importance": "medium",
           "widget": "html",
-          "label": "Text",
+          "label": "Question",
+          "enterMode": "p",
           "tags": [
             "strong",
             "em",
             "u",
             "sub",
             "sup",
+            "h2",
+            "h3",
+            "pre",
             "code"
           ]
         },
         {
-          "name": "correct",
-          "type": "boolean",
-          "label": "Correct",
-          "importance": "low"
-        },
-        {
-          "name": "tipsAndFeedback",
+          "name": "context",
           "type": "group",
-          "label": "Tips and feedback",
+          "label": "Context (optional)",
           "importance": "low",
           "optional": true,
+          "widget": "showWhen",
+          "showWhen": {
+            "rules": [
+              {
+                "field": "../../contextMode",
+                "equals": "perQuestion"
+              }
+            ]
+          },
           "fields": [
             {
-              "name": "tip",
+              "name": "text",
               "type": "text",
               "widget": "html",
-              "label": "Tip text",
-              "importance": "low",
-              "description": "Hint for the user. This will appear before user checks his answer/answers.",
+              "label": "Context text",
+              "importance": "medium",
               "optional": true,
+              "description": "Optional supporting text shown beside the question.",
               "tags": [
                 "p",
                 "br",
                 "strong",
                 "em",
-                "a",
+                "ul",
+                "ol",
+                "li",
                 "code"
               ]
             },
             {
-              "name": "chosenFeedback",
-              "type": "text",
-              "widget": "html",
-              "label": "Message displayed if answer is selected",
-              "importance": "low",
-              "description": "Message will appear below the answer on \"check\" if this answer is selected.",
+              "name": "media",
+              "type": "group",
+              "label": "Context image",
+              "importance": "medium",
               "optional": true,
-              "tags": [
-                "strong",
-                "em",
-                "sub",
-                "sup",
-                "a",
-                "code"
-              ]
-            },
-            {
-              "name": "notChosenFeedback",
-              "type": "text",
-              "widget": "html",
-              "label": "Message displayed if answer is not selected",
-              "importance": "low",
-              "description": "Message will appear below the answer on \"check\" if this answer is not selected.",
-              "optional": true,
-              "tags": [
-                "strong",
-                "em",
-                "sub",
-                "sup",
-                "a",
-                "code"
+              "fields": [
+                {
+                  "name": "type",
+                  "type": "library",
+                  "label": "Image",
+                  "importance": "medium",
+                  "options": [
+                    "H5P.Image 1.1"
+                  ],
+                  "optional": true,
+                  "description": "Optional image shown beside the question."
+                },
+                {
+                  "name": "disableImageZooming",
+                  "type": "boolean",
+                  "label": "Disable image zooming",
+                  "importance": "low",
+                  "default": false,
+                  "optional": true,
+                  "widget": "showWhen",
+                  "showWhen": {
+                    "rules": [
+                      {
+                        "field": "type",
+                        "equals": "H5P.Image 1.1"
+                      }
+                    ]
+                  }
+                }
               ]
             }
           ]
+        },
+        {
+          "name": "answers",
+          "type": "list",
+          "importance": "high",
+          "label": "Available options",
+          "entity": "option",
+          "min": 1,
+          "defaultNum": 2,
+          "field": {
+            "name": "answer",
+            "type": "group",
+            "label": "Option",
+            "importance": "high",
+            "fields": [
+              {
+                "name": "text",
+                "type": "text",
+                "importance": "medium",
+                "widget": "html",
+                "label": "Text",
+                "tags": [
+                  "strong",
+                  "em",
+                  "u",
+                  "sub",
+                  "sup",
+                  "code"
+                ]
+              },
+              {
+                "name": "correct",
+                "type": "boolean",
+                "label": "Correct",
+                "importance": "low"
+              },
+              {
+                "name": "tipsAndFeedback",
+                "type": "group",
+                "label": "Tips and feedback",
+                "importance": "low",
+                "optional": true,
+                "fields": [
+                  {
+                    "name": "tip",
+                    "type": "text",
+                    "widget": "html",
+                    "label": "Tip text",
+                    "importance": "low",
+                    "description": "Hint for the user. This will appear before user checks his answer/answers.",
+                    "optional": true,
+                    "tags": [
+                      "p",
+                      "br",
+                      "strong",
+                      "em",
+                      "a",
+                      "code"
+                    ]
+                  },
+                  {
+                    "name": "chosenFeedback",
+                    "type": "text",
+                    "widget": "html",
+                    "label": "Message displayed if answer is selected",
+                    "importance": "low",
+                    "description": "Message will appear below the answer on \"check\" if this answer is selected.",
+                    "optional": true,
+                    "tags": [
+                      "strong",
+                      "em",
+                      "sub",
+                      "sup",
+                      "a",
+                      "code"
+                    ]
+                  },
+                  {
+                    "name": "notChosenFeedback",
+                    "type": "text",
+                    "widget": "html",
+                    "label": "Message displayed if answer is not selected",
+                    "importance": "low",
+                    "description": "Message will appear below the answer on \"check\" if this answer is not selected.",
+                    "optional": true,
+                    "tags": [
+                      "strong",
+                      "em",
+                      "sub",
+                      "sup",
+                      "a",
+                      "code"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     }
@@ -1428,6 +1548,56 @@
         "default": "Retry the task. Reset all responses and start the task over again.",
         "importance": "low",
         "common": true
+      },
+      {
+        "name": "nextButtonLabel",
+        "type": "text",
+        "label": "Label for the \"Next\" button",
+        "importance": "low",
+        "default": "Next question",
+        "optional": true
+      },
+      {
+        "name": "resultsButtonLabel",
+        "type": "text",
+        "label": "Label for the button that opens the results",
+        "importance": "low",
+        "default": "Finish",
+        "optional": true
+      },
+      {
+        "name": "slideOfTotal",
+        "type": "text",
+        "label": "Question number text",
+        "importance": "low",
+        "description": "Announces current question and total number of questions. Variables are :num and :total.",
+        "default": "Question :num of :total",
+        "optional": true
+      },
+      {
+        "name": "solutionViewTitle",
+        "type": "text",
+        "label": "Title for the show solution view",
+        "importance": "low",
+        "default": "Solution",
+        "optional": true
+      },
+      {
+        "name": "closeButtonLabel",
+        "type": "text",
+        "label": "Label for the \"Close\" button of the solution view",
+        "importance": "low",
+        "default": "Close",
+        "optional": true
+      },
+      {
+        "name": "solutionListQuestionNumber",
+        "type": "text",
+        "label": "Label for the question number in the solution list",
+        "importance": "low",
+        "description": "Announces the question index in the solution list. Variable is :num.",
+        "default": "Question :num",
+        "optional": true
       }
     ]
   },
@@ -2602,6 +2772,127 @@
         ]
       },
       {
+        "name": "solutionView",
+        "type": "group",
+        "label": "Solution view",
+        "importance": "low",
+        "optional": true,
+        "description": "Colors for the solution list overlay opened from the results slide.",
+        "fields": [
+          {
+            "name": "background",
+            "type": "text",
+            "widget": "colorSelector",
+            "label": "Solution view background color",
+            "default": "#ffffff",
+            "optional": true,
+            "spectrum": {
+              "showInput": true
+            }
+          },
+          {
+            "name": "headerBackground",
+            "type": "text",
+            "widget": "colorSelector",
+            "label": "Solution view header background color",
+            "description": "Defaults to the solution view background color when not set.",
+            "optional": true,
+            "spectrum": {
+              "showInput": true
+            }
+          },
+          {
+            "name": "headerBorderColor",
+            "type": "text",
+            "widget": "colorSelector",
+            "label": "Solution view header border color",
+            "default": "#dddddd",
+            "optional": true,
+            "spectrum": {
+              "showInput": true
+            }
+          },
+          {
+            "name": "titleColor",
+            "type": "text",
+            "widget": "colorSelector",
+            "label": "Solution view title color",
+            "description": "Defaults to the question text color when not set.",
+            "optional": true,
+            "spectrum": {
+              "showInput": true
+            }
+          },
+          {
+            "name": "questionColor",
+            "type": "text",
+            "widget": "colorSelector",
+            "label": "Solution view question color",
+            "description": "Defaults to the question text color when not set.",
+            "optional": true,
+            "spectrum": {
+              "showInput": true
+            }
+          },
+          {
+            "name": "answerColor",
+            "type": "text",
+            "widget": "colorSelector",
+            "label": "Solution view answer color",
+            "description": "Defaults to the correct answer text color when not set.",
+            "optional": true,
+            "spectrum": {
+              "showInput": true
+            }
+          },
+          {
+            "name": "dividerColor",
+            "type": "text",
+            "widget": "colorSelector",
+            "label": "Solution view divider color",
+            "description": "Separator between questions in the solution list.",
+            "default": "#cccccc",
+            "optional": true,
+            "spectrum": {
+              "showInput": true
+            }
+          },
+          {
+            "name": "closeButtonColor",
+            "type": "text",
+            "widget": "colorSelector",
+            "label": "Solution view close button color",
+            "default": "#1a73d9",
+            "optional": true,
+            "spectrum": {
+              "showInput": true
+            }
+          },
+          {
+            "name": "closeButtonHoverColor",
+            "type": "text",
+            "widget": "colorSelector",
+            "label": "Solution view close button hover color",
+            "default": "#1356a3",
+            "optional": true,
+            "spectrum": {
+              "showInput": true
+            }
+          },
+          {
+            "name": "closeButtonActiveColor",
+            "type": "text",
+            "widget": "colorSelector",
+            "label": "Solution view close button active color",
+            "default": "#104888",
+            "optional": true,
+            "spectrum": {
+              "showInput": true
+            }
+          }
+        ]
+      },
+      {
         "name": "scrollbar",
         "type": "group",
         "label": "Scrollbar",
@@ -2693,8 +2984,9 @@
         "name": "enableSolutionsButton",
         "type": "boolean",
         "label": "Enable \"Show Solution\" button",
+        "description": "When enabled, a button on the results slide opens a list of all questions with their correct answers.",
         "importance": "low",
-        "default": true,
+        "default": false,
         "optional": true
       },
       {
@@ -2791,6 +3083,15 @@
         "description": "Show points earned for each answer. This will not be an option in 'Single answer' mode or if 'Give one point for the whole task' option is enabled.",
         "importance": "low",
         "default": true
+      },
+      {
+        "name": "applyPenalties",
+        "type": "boolean",
+        "label": "Apply penalties",
+        "description": "When enabled, each selected incorrect answer subtracts points. When disabled, selected incorrect answers do not reduce the score.",
+        "importance": "low",
+        "default": true,
+        "optional": true
       }
     ]
   },

@@ -48,6 +48,16 @@ H5P.MultiChoiceCFRD = H5P.MultiChoiceCFRD || {};
     correctIcon: '#255c41',
     wrongIcon: '#b71c1c',
     solutionIcon: '#255c41',
+    solutionBackground: '#ffffff',
+    solutionHeaderBackground: '#ffffff',
+    solutionHeaderBorder: '#dddddd',
+    solutionTitleColor: '#333333',
+    solutionQuestionColor: '#333333',
+    solutionAnswerColor: '#255c41',
+    solutionDividerColor: '#cccccc',
+    solutionCloseColor: '#1a73d9',
+    solutionCloseHoverColor: '#1356a3',
+    solutionCloseActiveColor: '#104888',
     scrollbarWidth: 8,
     scrollbarShowTrack: true,
     scrollbarTrack: '#e8e8e8',
@@ -88,6 +98,16 @@ H5P.MultiChoiceCFRD = H5P.MultiChoiceCFRD || {};
     correctIcon: '--mc-correct-icon-color',
     wrongIcon: '--mc-wrong-icon-color',
     solutionIcon: '--mc-solution-icon-color',
+    solutionBackground: '--mc-solution-bg',
+    solutionHeaderBackground: '--mc-solution-header-bg',
+    solutionHeaderBorder: '--mc-solution-header-border',
+    solutionTitleColor: '--mc-solution-title-color',
+    solutionQuestionColor: '--mc-solution-question-color',
+    solutionAnswerColor: '--mc-solution-answer-color',
+    solutionDividerColor: '--mc-solution-divider-color',
+    solutionCloseColor: '--mc-solution-close-color',
+    solutionCloseHoverColor: '--mc-solution-close-hover-color',
+    solutionCloseActiveColor: '--mc-solution-close-active-color',
     feedbackBackground: '--mc-feedback-bg',
     feedbackTextColor: '--mc-feedback-color',
     scrollbarTrack: '--mc-scrollbar-track',
@@ -394,6 +414,7 @@ H5P.MultiChoiceCFRD = H5P.MultiChoiceCFRD || {};
     var wrong = (appearance && appearance.wrongColors) || {};
     var icons = (appearance && appearance.iconColors) || {};
     var questionArea = (appearance && appearance.questionArea) || {};
+    var solutionView = (appearance && appearance.solutionView) || {};
     var scrollbar = (appearance && appearance.scrollbar) || {};
 
     return {
@@ -442,6 +463,16 @@ H5P.MultiChoiceCFRD = H5P.MultiChoiceCFRD || {};
       correctIcon: icons.correct,
       wrongIcon: icons.wrong,
       solutionIcon: icons.solution,
+      solutionBackground: solutionView.background,
+      solutionHeaderBackground: solutionView.headerBackground,
+      solutionHeaderBorder: solutionView.headerBorderColor,
+      solutionTitleColor: solutionView.titleColor,
+      solutionQuestionColor: solutionView.questionColor,
+      solutionAnswerColor: solutionView.answerColor,
+      solutionDividerColor: solutionView.dividerColor,
+      solutionCloseColor: solutionView.closeButtonColor,
+      solutionCloseHoverColor: solutionView.closeButtonHoverColor,
+      solutionCloseActiveColor: solutionView.closeButtonActiveColor,
       scrollbarWidth: scrollbar.width,
       scrollbarShowTrack: scrollbar.showTrack,
       scrollbarTrack: scrollbar.track,
@@ -532,6 +563,19 @@ H5P.MultiChoiceCFRD = H5P.MultiChoiceCFRD || {};
     }
 
     applyIconDefaults(merged, fields);
+
+    if (!fields.solutionHeaderBackground) {
+      merged.solutionHeaderBackground = merged.solutionBackground;
+    }
+    if (!fields.solutionTitleColor) {
+      merged.solutionTitleColor = merged.questionText;
+    }
+    if (!fields.solutionQuestionColor) {
+      merged.solutionQuestionColor = merged.questionText;
+    }
+    if (!fields.solutionAnswerColor) {
+      merged.solutionAnswerColor = merged.correctText;
+    }
     applyBorderAppearance(merged, appearance);
     applySelectionIconAppearance(merged, appearance);
 

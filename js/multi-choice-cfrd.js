@@ -548,8 +548,12 @@ function applyActionButtonAppearance(instance) {
 }
 
 H5P.MultiChoiceCFRD = function (options, contentId, contentData) {
-  if (!(this instanceof H5P.MultiChoiceCFRD))
-    return new H5P.MultiChoiceCFRD(options, contentId, contentData);
+  // MultiChoiceQuestion keeps this constructor after H5P.MultiChoiceCFRD
+  // is replaced by the question set. Checking the global name would make
+  // each round create another set.
+  if (!(this instanceof MultiChoiceQuestion)) {
+    return new MultiChoiceQuestion(options, contentId, contentData);
+  }
   var self = this;
   this.contentId = contentId;
   this.contentData = contentData;
@@ -702,6 +706,11 @@ H5P.MultiChoiceCFRD = function (options, contentId, contentData) {
     }
 
     if (!self.$playArea.is(':visible')) {
+      // Hidden rounds stay hidden until navigation. Retrying resize there
+      // schedules more resize events and keeps the activity busy.
+      if (self.parent) {
+        return;
+      }
       scheduleDeferredResize(self);
       return;
     }
@@ -1259,6 +1268,7 @@ H5P.MultiChoiceCFRD = function (options, contentId, contentData) {
       }
     }
     self.answered = false;
+    self.roundChecked = false;
     self.hideSolutions();
     params.userAnswers = [];
     removeSelections(moveFocus);
@@ -1270,9 +1280,12 @@ H5P.MultiChoiceCFRD = function (options, contentId, contentData) {
     $myDom?.find('.h5p-feedback-available').remove();
 
     // Nuevo intento: sin delete, setActivityStarted es no-op.
-    delete self.activityStartTime;
-    if (typeof self.setActivityStarted === 'function') {
-      self.setActivityStarted();
+    // Las rondas del conjunto no emiten un attempted propio.
+    if (!self.skipAttemptedOnReset) {
+      delete self.activityStartTime;
+      if (typeof self.setActivityStarted === 'function') {
+        self.setActivityStarted();
+      }
     }
   };
 
@@ -1315,10 +1328,23 @@ H5P.MultiChoiceCFRD = function (options, contentId, contentData) {
     self.showCheckSolution();
     disableInput();
 
-    var xAPIEvent = self.createXAPIEventTemplate('answered');
-    addQuestionToXAPI(xAPIEvent);
-    addResponseToXAPI(xAPIEvent);
-    self.trigger(xAPIEvent);
+    self.roundChecked = true;
+
+    if (!self.suppressAnsweredEvent) {
+      var xAPIEvent = self.createAnsweredXAPIEvent();
+      self.trigger(xAPIEvent);
+    }
+
+    self.trigger('round-checked');
+  };
+
+  /**
+   * Restore a previously checked round without emitting another answered statement.
+   */
+  this.restoreCheckedAnswer = function () {
+    self.suppressAnsweredEvent = true;
+    checkAnswer();
+    self.suppressAnsweredEvent = false;
   };
 
   /**
@@ -1515,7 +1541,9 @@ H5P.MultiChoiceCFRD = function (options, contentId, contentData) {
         if (scorePoints) {
           var alternativeContainer = $e[0].querySelector('.h5p-alternative-container');
 
-          if (!params.behaviour.autoCheck || alternativeContainer.querySelector('.h5p-question-plus-one, .h5p-question-minus-one') === null) {
+          var hidePenaltyPoint = !a.correct && params.behaviour.applyPenalties === false;
+          if (!hidePenaltyPoint &&
+              (!params.behaviour.autoCheck || alternativeContainer.querySelector('.h5p-question-plus-one, .h5p-question-minus-one') === null)) {
             alternativeContainer.appendChild(scorePoints.getElement(a.correct));
           }
         }
@@ -1585,7 +1613,7 @@ H5P.MultiChoiceCFRD = function (options, contentId, contentData) {
       if (choice.correct) {
         score += weight;
       }
-      else {
+      else if (params.behaviour.applyPenalties !== false) {
         score -= weight;
       }
     }
@@ -1629,10 +1657,23 @@ H5P.MultiChoiceCFRD = function (options, contentId, contentData) {
    *
    * @see contract at {@link https://h5p.org/documentation/developers/contracts#guides-header-6}
    */
-  this.getXAPIData = function(){
-    var xAPIEvent = this.createXAPIEventTemplate('answered');
+  this.createAnsweredXAPIEvent = function () {
+    var xAPIEvent = self.createXAPIEventTemplate('answered');
     addQuestionToXAPI(xAPIEvent);
     addResponseToXAPI(xAPIEvent);
+
+    if (typeof self.getRoundDuration === 'function') {
+      var duration = self.getRoundDuration();
+      if (typeof duration === 'number' && xAPIEvent.data.statement.result) {
+        xAPIEvent.data.statement.result.duration = 'PT' + (Math.round(duration * 100) / 100) + 'S';
+      }
+    }
+
+    return xAPIEvent;
+  };
+
+  this.getXAPIData = function(){
+    var xAPIEvent = this.createAnsweredXAPIEvent();
     return {
       statement: xAPIEvent.data.statement
     };
@@ -1846,4 +1887,867 @@ H5P.MultiChoiceCFRD = function (options, contentId, contentData) {
 
 H5P.MultiChoiceCFRD.prototype = Object.create(H5P.QuestionCFRD.prototype);
 H5P.MultiChoiceCFRD.prototype.constructor = H5P.MultiChoiceCFRD;
+
+var MultiChoiceQuestion = H5P.MultiChoiceCFRD;
+
+/**
+ * Question set. Each round reuses the Multiple Choice question implementation.
+ *
+ * @param {Object} options
+ * @param {number} contentId
+ * @param {Object} contentData
+ */
+function MultiChoiceSet(options, contentId, contentData) {
+  if (!(this instanceof MultiChoiceSet)) {
+    return new MultiChoiceSet(options, contentId, contentData);
+  }
+
+  var self = this;
+  var $ = H5P.jQuery;
+
+  this.contentId = contentId;
+  this.contentData = contentData;
+  this.options = $.extend(true, {}, options || {});
+  H5P.QuestionCFRD.call(self, 'multichoice');
+
+  this.playAreaSize = PlayArea ? PlayArea.getDesignSize() : null;
+  this.questions = [];
+  this.$slides = [];
+  this.$nextButtons = [];
+  this.roundState = [];
+  this.currentIndex = 0;
+  this.showingResults = false;
+
+  var sourceQuestions = Array.isArray(this.options.questions) ? this.options.questions : [];
+  sourceQuestions = sourceQuestions.filter(function (item) {
+    return item && Array.isArray(item.answers);
+  });
+
+  // Content saved with the previous single-question structure.
+  if (!sourceQuestions.length && Array.isArray(this.options.answers)) {
+    sourceQuestions = [{
+      question: this.options.question,
+      answers: this.options.answers,
+      context: this.options.context
+    }];
+  }
+
+  if (!sourceQuestions.length) {
+    sourceQuestions = [{
+      question: 'No question text provided',
+      answers: [{ text: 'Answer 1', correct: true }]
+    }];
+  }
+
+  var previous = contentData && contentData.previousState;
+  if (previous && Array.isArray(previous.rounds)) {
+    this.roundState = previous.rounds;
+    if (typeof previous.progress === 'number') {
+      this.currentIndex = previous.progress;
+    }
+    this.showingResults = previous.results === true || this.currentIndex >= sourceQuestions.length;
+  }
+
+  if (this.currentIndex < 0 || this.currentIndex > sourceQuestions.length) {
+    this.currentIndex = 0;
+    this.showingResults = false;
+  }
+
+  var contextMode = this.options.contextMode || 'perQuestion';
+  var ui = this.options.UI || {};
+
+  this.$playArea = $('<div>', { 'class': 'h5p-mc-play-area h5p-mc-set-play-area' });
+  this.$set = $('<div>', { 'class': 'h5p-mc-set' });
+  this.$progress = $('<div>', {
+    'class': 'h5p-mc-progress',
+    'aria-live': 'polite'
+  });
+  this.$resultsFeedback = $('<div>', {
+    'class': 'h5p-mc-feedback-container',
+    'tabindex': '-1'
+  });
+  this.$resultsButtons = $('<div>', {
+    'class': 'h5p-mc-button-container'
+  });
+  this.$results = $('<div>', {
+    'class': 'h5p-mc-results-slide',
+    'aria-hidden': 'true'
+  }).append(
+    $('<div>', { 'class': 'h5p-mc-result-container' })
+      .append(this.$resultsFeedback)
+      .append(this.$resultsButtons)
+  );
+
+  this.$playArea.append(this.$set);
+  this.$set.append(this.$progress);
+
+  sourceQuestions.forEach(function (item, index) {
+    var childOptions = $.extend(true, {}, self.options, item);
+    var saved = self.roundState[index] || {};
+
+    delete childOptions.questions;
+    delete childOptions.generalContext;
+    delete childOptions.contextMode;
+    delete childOptions.instructions;
+    childOptions.overallFeedback = [];
+
+    if (contextMode === 'general') {
+      childOptions.context = $.extend(true, {}, self.options.generalContext || {});
+    }
+    else if (item.context) {
+      childOptions.context = $.extend(true, {}, item.context);
+    }
+    else {
+      delete childOptions.context;
+    }
+
+    childOptions.behaviour = $.extend(true, {}, self.options.behaviour || {}, {
+      enableRetry: false,
+      enableSolutionsButton: false
+    });
+
+    var childData = {};
+    if (saved.answers) {
+      childData.previousState = { answers: saved.answers };
+    }
+
+    var question = new MultiChoiceQuestion(childOptions, contentId, childData);
+
+    // H5P.newRunnable assigns libraryInfo only to instances it creates.
+    // QuestionCFRD reads libraryInfo.machineName while attaching.
+    question.libraryInfo = {
+      versionedName: 'H5P.MultiChoiceCFRD 1.0',
+      versionedNameNoSpaces: 'H5P.MultiChoiceCFRD-1.0',
+      machineName: 'H5P.MultiChoiceCFRD',
+      majorVersion: '1',
+      minorVersion: '0'
+    };
+    question.parent = self;
+    question.isRoot = function () {
+      return false;
+    };
+
+    question.subContentId = item.subContentId || ('question-' + (index + 1));
+    question.skipAttemptedOnReset = true;
+    question.setActivityStarted = function () {};
+    question.getRoundDuration = function () {
+      var savedRound = self.roundState[index];
+      var duration = savedRound && savedRound.duration ? savedRound.duration : 0;
+      if (question.roundStartedAt) {
+        duration += Math.max(0, (Date.now() - question.roundStartedAt) / 1000);
+      }
+      return duration;
+    };
+
+    question.roundStartedAt = Date.now();
+    question.roundChecked = saved.checked === true;
+
+    var $slide = $('<div>', {
+      'class': 'h5p-mc-round',
+      'data-round': index
+    });
+
+    question.on('round-checked', function () {
+      self.recordRound(index, true);
+      self.updateNavigation();
+
+      var $next = self.$nextButtons[index];
+      if ($next && !$next.prop('disabled') && index === self.currentIndex && !self.showingResults) {
+        setTimeout(function () {
+          $next.trigger('focus');
+        }, 0);
+      }
+    });
+
+    self.questions.push(question);
+    self.$slides.push($slide);
+    self.$set.append($slide);
+  });
+
+  this.$set.append(this.$results);
+  this.createSolutionView();
+  // QuestionCFRD assigns attach on the instance, which hides the prototype method.
+  // Keep that instance function: QuestionCFRD.prototype has no attach.
+  // Use the set implementation so each round question is attached to its slide.
+  self.questionAttach = self.attach;
+  self.attach = function ($container) {
+    return MultiChoiceSet.prototype.attach.call(self, $container);
+  };
+
+  this.roundState = this.questions.map(function (question, index) {
+    return self.roundState[index] || {
+      answers: [],
+      checked: false,
+      score: 0,
+      maxScore: question.getMaxScore(),
+      duration: 0
+    };
+  });
+}
+
+MultiChoiceSet.prototype = Object.create(H5P.QuestionCFRD.prototype);
+MultiChoiceSet.prototype.constructor = MultiChoiceSet;
+
+MultiChoiceSet.prototype.registerDomElements = function () {
+  this.setContent(this.$playArea);
+  this.addResultButtons();
+  this.insertSectionAtElement('feedback', this.$resultsFeedback);
+  this.insertSectionAtElement('scorebar', this.$resultsFeedback);
+  this.insertSectionAtElement('buttons', this.$resultsButtons);
+};
+
+MultiChoiceSet.prototype.addResultButtons = function () {
+  var self = this;
+  var ui = this.options.UI || {};
+  var behaviour = this.options.behaviour || {};
+
+  if (behaviour.enableRetry !== false) {
+    this.addButton('try-again', ui.tryAgainButton || 'Retry', function () {
+      self.resetTask(true);
+    }, false, {
+      'aria-label': ui.a11yRetry
+    }, {
+      confirmationDialog: {
+        enable: behaviour.confirmRetryDialog,
+        l10n: this.options.confirmRetry,
+        instance: this,
+        $parentElement: this.$playArea
+      }
+    });
+  }
+
+  if (isTruthy(behaviour.enableSolutionsButton)) {
+    this.addButton('show-solution', ui.showSolutionButton || 'Show solution', function () {
+      self.openSolutionView();
+    }, false, {
+      'aria-label': ui.a11yShowSolution
+    });
+  }
+};
+
+MultiChoiceSet.prototype.createSolutionView = function () {
+  var self = this;
+  var $ = H5P.jQuery;
+  var ui = this.options.UI || {};
+  var labels = this.options.alternativeLabels;
+
+  this.$solutionView = $('<div>', {
+    'class': 'h5p-mc-solution-view',
+    'role': 'dialog',
+    'aria-modal': 'true',
+    'aria-hidden': 'true'
+  });
+
+  var $header = $('<div>', { 'class': 'h5p-mc-solution-view-header' });
+  this.$solutionTitle = $('<div>', {
+    'class': 'h5p-mc-solution-view-title',
+    'tabindex': '-1',
+    text: ui.solutionViewTitle || 'Solution'
+  });
+  var $close = $('<button>', {
+    type: 'button',
+    'class': 'h5p-joubelui-button h5p-mc-close-solution-view',
+    'aria-label': (ui.closeButtonLabel || 'Close') + '.'
+  });
+
+  $close.on('click', function () {
+    self.closeSolutionView();
+  });
+
+  $header.append(this.$solutionTitle).append($close);
+
+  var $list = $('<dl>', { 'class': 'h5p-mc-solution-choices' });
+  var numberTemplate = ui.solutionListQuestionNumber || 'Question :num';
+
+  this.questions.forEach(function (question, index) {
+    var options = question.options || {};
+    var answers = Array.isArray(options.answers) ? options.answers : [];
+    var correct = [];
+
+    $list.append($('<dt>', {
+      'class': 'h5p-mc-solution-question',
+      html: '<span class="h5p-hidden-read">' +
+        $('<div>').text(numberTemplate.replace(':num', String(index + 1))).html() +
+        '</span>' + (options.question || '')
+    }));
+
+    answers.forEach(function (answer, answerIndex) {
+      if (!answer || !answer.correct) {
+        return;
+      }
+
+      var html = answer.text || '';
+      var prefix = AlternativeLabelModule ?
+        AlternativeLabelModule.getAlternativeLabel(answerIndex, labels) :
+        '';
+
+      if (prefix && AlternativeLabelModule) {
+        html = AlternativeLabelModule.prependLabel(
+          '<span class="h5p-mc-alternative-prefix">' + prefix + '</span>',
+          '<span class="h5p-mc-alternative-label">' + html + '</span>'
+        );
+      }
+
+      correct.push($('<dd>', {
+        'class': 'h5p-mc-solution-answer',
+        html: html
+      }));
+    });
+
+    correct.forEach(function ($answer, answerIndex) {
+      if (answerIndex === correct.length - 1) {
+        $answer.addClass('h5p-mc-solution-answer--last');
+      }
+      $list.append($answer);
+    });
+  });
+
+  this.$solutionView.append($header).append($list);
+  this.$playArea.append(this.$solutionView);
+
+  this.$solutionView.on('keydown', function (event) {
+    if (event.keyCode === 27) {
+      self.closeSolutionView();
+      event.preventDefault();
+      return;
+    }
+
+    if (event.keyCode !== 9) {
+      return;
+    }
+
+    var $focusable = self.$solutionView
+      .find('button, [href], input, select, textarea, [tabindex]')
+      .filter(function () {
+        return this.tabIndex >= 0 && !this.disabled && H5P.jQuery(this).is(':visible');
+      });
+
+    if (!$focusable.length) {
+      return;
+    }
+
+    var first = $focusable[0];
+    var last = $focusable[$focusable.length - 1];
+
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === self.$solutionTitle[0])) {
+      event.preventDefault();
+      last.focus();
+    }
+    else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+};
+
+MultiChoiceSet.prototype.openSolutionView = function () {
+  var self = this;
+
+  this.$solutionView.addClass('visible').attr('aria-hidden', 'false');
+  this.$set.attr('aria-hidden', 'true');
+  this.$solutionTitle.trigger('focus');
+
+  H5P.jQuery(document).off('keyup.mcsolutionview').on('keyup.mcsolutionview', function (event) {
+    if (event.keyCode === 27) {
+      self.closeSolutionView();
+    }
+  });
+};
+
+MultiChoiceSet.prototype.closeSolutionView = function () {
+  if (!this.$solutionView || !this.$solutionView.hasClass('visible')) {
+    return;
+  }
+
+  this.$solutionView.removeClass('visible').attr('aria-hidden', 'true');
+  this.$set.attr('aria-hidden', 'false');
+  H5P.jQuery(document).off('keyup.mcsolutionview');
+
+  if (typeof this.focusButton === 'function') {
+    this.focusButton();
+  }
+};
+
+MultiChoiceSet.prototype.showResults = function () {
+  var score = this.getScore();
+  var maxScore = this.getMaxScore();
+  var ratio = maxScore > 0 ? score / maxScore : 0;
+  var ui = this.options.UI || {};
+  var behaviour = this.options.behaviour || {};
+  var resolved = H5P.QuestionCFRD.resolveOverallFeedback(
+    this.options.overallFeedback,
+    ratio,
+    this.contentId,
+    score,
+    maxScore,
+    { allowHtml: true, omitLead: true }
+  );
+  var feedbackText = '';
+
+  if (resolved && resolved.html && resolved.html.trim().length > 0) {
+    feedbackText = resolved.html
+      .replace(/:numcorrect/g, String(score))
+      .replace(/:maxscore/g, String(maxScore));
+  }
+
+  this.setFeedback(feedbackText, score, maxScore, ui.scoreBarLabel || 'You got :num out of :total points');
+
+  if (resolved && resolved.feedbackBodyFontSize != null && this.$resultsFeedback) {
+    this.$resultsFeedback
+      .find('.h5p-question-feedback-content-text')
+      .css('--h5p-q-feedback-body-size', Number(resolved.feedbackBodyFontSize) + 'em');
+  }
+
+  if (score === maxScore) {
+    this.hideButton('try-again');
+    this.hideButton('show-solution');
+  }
+  else {
+    if (behaviour.enableRetry !== false) {
+      this.showButton('try-again');
+    }
+    else {
+      this.hideButton('try-again');
+    }
+
+    if (isTruthy(behaviour.enableSolutionsButton)) {
+      this.showButton('show-solution');
+    }
+    else {
+      this.hideButton('show-solution');
+    }
+  }
+
+  applyActivityAppearance(this);
+};
+
+MultiChoiceSet.prototype.attach = function ($container) {
+  var self = this;
+  var $ = H5P.jQuery;
+
+  this.$container = $container;
+  this.questionAttach.call(this, $container);
+  $container.addClass('h5p-mc-set-root');
+
+  if (this.roundsAttached) {
+    this.questions.forEach(function (question, index) {
+      question.attach(self.$slides[index]);
+      var $buttons = self.$slides[index].children('.h5p-question-buttons').first();
+      if ($buttons.length && self.$nextButtons[index]) {
+        $buttons.append(self.$nextButtons[index]);
+      }
+    });
+    this.$container.children('.h5p-question-buttons').hide();
+    this.showCurrent();
+    scheduleDeferredResize(this);
+    return;
+  }
+  this.roundsAttached = true;
+
+  this.questions.forEach(function (question, index) {
+    var $slide = self.$slides[index];
+    question.attach($slide);
+
+    var resultsLabel = (self.options.UI && self.options.UI.resultsButtonLabel) || 'Finish';
+    // Content saved with the previous default should show the new label.
+    if (resultsLabel === 'See results') {
+      resultsLabel = 'Finish';
+    }
+    else if (resultsLabel === 'Ver resultados') {
+      resultsLabel = 'Finalizar';
+    }
+
+    var label = index === self.questions.length - 1 ?
+      resultsLabel :
+      ((self.options.UI && self.options.UI.nextButtonLabel) || 'Next question');
+
+    var $next = $('<button>', {
+      type: 'button',
+      'class': 'h5p-joubelui-button h5p-mc-next-button',
+      text: label,
+      'aria-label': label,
+      disabled: true
+    });
+
+    $next.on('click', function () {
+      if ($next.prop('disabled')) {
+        return;
+      }
+      self.goNext();
+    });
+
+    var $buttons = $slide.children('.h5p-question-buttons').first();
+    if (!$buttons.length) {
+      $buttons = $slide.find('.h5p-question-buttons').first();
+    }
+    if ($buttons.length) {
+      $buttons.append($next);
+    }
+    else {
+      $slide.append($next);
+    }
+
+    self.$nextButtons[index] = $next;
+
+    if (self.roundState[index] && self.roundState[index].checked) {
+      question.restoreCheckedAnswer();
+      question.roundChecked = true;
+    }
+  });
+
+  this.$container.children('.h5p-question-buttons').hide();
+
+  scheduleInstructionsAttach(this, this.$playArea);
+  applyActivityAppearance(this);
+  applyActionButtonAppearance(this);
+
+  if (window.ResizeObserver && !this.playAreaResizeObserver) {
+    this.playAreaResizeObserver = new ResizeObserver(function () {
+      self.trigger('resize');
+    });
+    this.playAreaResizeObserver.observe(this.$playArea[0]);
+  }
+
+  this.on('resize', function (event) {
+    if (event && event.data && event.data.repositionOnly) {
+      return;
+    }
+
+    var design = self.playAreaSize;
+    var layout;
+    var fontSize;
+
+    if (!self.$playArea || !self.$playArea.length || !PlayArea || !design || !self.$container) {
+      return;
+    }
+
+    if (!self.$playArea.is(':visible')) {
+      return;
+    }
+
+    layout = PlayArea.getLayoutDimensions(self.$container[0]);
+    fontSize = layout.fontSize + 'px';
+
+    self.$container.css({
+      width: layout.widthPx,
+      maxWidth: '100%',
+      height: layout.heightPx
+    });
+
+    self.$playArea.css({
+      width: '100%',
+      height: '',
+      fontSize: fontSize,
+      '--mc-scale': layout.scale.toFixed(4)
+    });
+
+    refreshInstructionsScale(self);
+    applyActivityAppearance(self);
+  });
+
+  this.showCurrent();
+  scheduleDeferredResize(this);
+};
+
+MultiChoiceSet.prototype.recordRound = function (index, checked) {
+  var question = this.questions[index];
+  var state = question.getCurrentState ? question.getCurrentState() : { answers: [] };
+  var previous = this.roundState[index] || {};
+  var duration = previous.duration || 0;
+
+  if (checked && question.roundStartedAt) {
+    duration += Math.max(0, (Date.now() - question.roundStartedAt) / 1000);
+    question.roundStartedAt = null;
+  }
+
+  this.roundState[index] = {
+    answers: state.answers || [],
+    checked: checked === true,
+    score: question.getScore(),
+    maxScore: question.getMaxScore(),
+    duration: duration
+  };
+};
+
+MultiChoiceSet.prototype.updateNavigation = function () {
+  var self = this;
+
+  this.questions.forEach(function (question, index) {
+    var $next = self.$nextButtons[index];
+    var checked = question.roundChecked === true;
+    var $slide = self.$slides[index];
+
+    if ($next) {
+      $next.prop('disabled', !checked);
+      $next.attr('aria-disabled', checked ? 'false' : 'true');
+      $next.toggleClass('h5p-mc-next-button--disabled', !checked);
+    }
+
+    $slide.toggleClass('h5p-mc-round--checked', checked);
+    $slide.children('.h5p-question-buttons').toggleClass('h5p-question-visible', true);
+  });
+};
+
+MultiChoiceSet.prototype.updateProgress = function () {
+  var ui = this.options.UI || {};
+  var template = ui.slideOfTotal || 'Question :num of :total';
+  var text = template
+    .replace(':num', String(this.currentIndex + 1))
+    .replace(':total', String(this.questions.length));
+
+  if (this.showingResults) {
+    this.$progress.attr('hidden', 'hidden').text('');
+  }
+  else {
+    this.$progress.removeAttr('hidden').text(text);
+  }
+};
+
+MultiChoiceSet.prototype.showCurrent = function () {
+  var self = this;
+
+  this.$slides.forEach(function ($slide, index) {
+    var visible = !self.showingResults && index === self.currentIndex;
+    $slide.toggleClass('h5p-mc-round--current', visible);
+    $slide.attr('aria-hidden', visible ? 'false' : 'true');
+    if (visible) {
+      $slide.removeAttr('hidden');
+    }
+    else {
+      $slide.attr('hidden', 'hidden');
+    }
+  });
+
+  if (this.showingResults) {
+    this.$results.addClass('h5p-mc-results-slide--current').removeAttr('hidden').attr('aria-hidden', 'false');
+    this.$set.addClass('h5p-mc-set--results');
+    this.showResults();
+  }
+  else {
+    this.$results.removeClass('h5p-mc-results-slide--current').attr('hidden', 'hidden').attr('aria-hidden', 'true');
+    this.$set.removeClass('h5p-mc-set--results');
+    this.closeSolutionView();
+  }
+
+  this.updateProgress();
+  this.updateNavigation();
+  this.trigger('resize');
+
+  if (!this.showingResults && this.questions[this.currentIndex]) {
+    this.questions[this.currentIndex].trigger('resize');
+  }
+};
+
+MultiChoiceSet.prototype.goNext = function () {
+  var current = this.questions[this.currentIndex];
+
+  if (!current || !current.roundChecked) {
+    return;
+  }
+
+  this.recordRound(this.currentIndex, true);
+
+  if (this.currentIndex >= this.questions.length - 1) {
+    this.showingResults = true;
+    this.currentIndex = this.questions.length;
+    this.emitCompleted();
+  }
+  else {
+    this.currentIndex += 1;
+    var next = this.questions[this.currentIndex];
+    if (next && !next.roundChecked) {
+      next.roundStartedAt = Date.now();
+    }
+  }
+
+  this.showCurrent();
+
+  if (!this.showingResults) {
+    var $first = this.$slides[this.currentIndex].find('.h5p-answer').first();
+    if ($first.length) {
+      $first.trigger('focus');
+    }
+    this.announce(this.$progress.text());
+  }
+  else if (this.$resultsFeedback) {
+    this.$resultsFeedback.trigger('focus');
+    this.announce(this.getResultsAnnouncement());
+  }
+};
+
+MultiChoiceSet.prototype.announce = function (text) {
+  if (!text || typeof this.read !== 'function') {
+    return;
+  }
+
+  this.read(String(text));
+};
+
+MultiChoiceSet.prototype.getResultsAnnouncement = function () {
+  var ui = this.options.UI || {};
+  var label = ui.scoreBarLabel || 'You got :num out of :total points';
+  return label
+    .replace(':num', String(this.getScore()))
+    .replace(':total', String(this.getMaxScore()));
+};
+
+MultiChoiceSet.prototype.resetTask = function () {
+  var self = this;
+
+  this.closeSolutionView();
+  if (typeof this.removeFeedback === 'function') {
+    this.removeFeedback();
+  }
+
+  this.questions.forEach(function (question, index) {
+    question.resetTask(false);
+    question.roundChecked = false;
+    question.roundStartedAt = Date.now();
+    self.roundState[index] = {
+      answers: [],
+      checked: false,
+      score: 0,
+      maxScore: question.getMaxScore(),
+      duration: 0
+    };
+  });
+
+  this.currentIndex = 0;
+  this.showingResults = false;
+  this.showCurrent();
+
+  var $firstAnswer = this.$slides[0] && this.$slides[0].find('.h5p-answer').first();
+  if ($firstAnswer && $firstAnswer.length) {
+    $firstAnswer.trigger('focus');
+  }
+  this.announce(this.$progress.text());
+
+  delete this.activityStartTime;
+  if (typeof this.setActivityStarted === 'function') {
+    this.setActivityStarted();
+  }
+};
+
+MultiChoiceSet.prototype.getCurrentState = function () {
+  var self = this;
+  var rounds = this.questions.map(function (question, index) {
+    var state = question.getCurrentState ? question.getCurrentState() : { answers: [] };
+    var saved = self.roundState[index] || {};
+    return {
+      answers: state.answers || [],
+      checked: question.roundChecked === true,
+      score: question.getScore(),
+      maxScore: question.getMaxScore(),
+      duration: saved.duration || 0
+    };
+  });
+
+  var hasState = rounds.some(function (round) {
+    return round.checked || (round.answers && round.answers.length);
+  });
+
+  if (!hasState && !this.showingResults && this.currentIndex === 0) {
+    return undefined;
+  }
+
+  return {
+    progress: this.currentIndex,
+    results: this.showingResults,
+    rounds: rounds
+  };
+};
+
+MultiChoiceSet.prototype.getScore = function () {
+  return this.questions.reduce(function (sum, question) {
+    return sum + (question.roundChecked ? question.getScore() : 0);
+  }, 0);
+};
+
+MultiChoiceSet.prototype.getMaxScore = function () {
+  return this.questions.reduce(function (sum, question) {
+    return sum + question.getMaxScore();
+  }, 0);
+};
+
+MultiChoiceSet.prototype.getAnswerGiven = function () {
+  return this.questions.some(function (question) {
+    return question.getAnswerGiven();
+  });
+};
+
+MultiChoiceSet.prototype.getTitle = function () {
+  return H5P.createTitle((this.contentData && this.contentData.metadata && this.contentData.metadata.title) ?
+    this.contentData.metadata.title :
+    'Multiple Choice');
+};
+
+MultiChoiceSet.prototype.emitCompleted = function () {
+  var score = this.getScore();
+  var maxScore = this.getMaxScore();
+  var behaviour = this.options.behaviour || {};
+  var passPercentage = behaviour.passPercentage === undefined ? 100 : behaviour.passPercentage;
+  var success = maxScore > 0 ? (100 * score / maxScore) >= passPercentage : false;
+  var event = this.createXAPIEventTemplate('completed');
+  var duration = this.roundState.reduce(function (sum, round) {
+    return sum + (round && round.duration ? round.duration : 0);
+  }, 0);
+
+  event.setScoredResult(score, maxScore, this, true, success);
+  if (event.data.statement.result) {
+    event.data.statement.result.duration = 'PT' + (Math.round(duration * 100) / 100) + 'S';
+  }
+
+  var definition = event.getVerifiedStatementValue(['object', 'definition']);
+  definition.type = 'http://adlnet.gov/expapi/activities/cmi.interaction';
+  definition.interactionType = 'compound';
+
+  this.trigger(event);
+};
+
+MultiChoiceSet.prototype.getTotalDuration = function () {
+  return this.roundState.reduce(function (sum, round) {
+    return sum + (round && round.duration ? round.duration : 0);
+  }, 0);
+};
+
+MultiChoiceSet.prototype.getXAPIData = function () {
+  var children = this.questions.map(function (question) {
+    return question.getXAPIData();
+  });
+
+  var score = this.getScore();
+  var maxScore = this.getMaxScore();
+  var event = this.createXAPIEventTemplate('answered');
+  var definition = event.getVerifiedStatementValue(['object', 'definition']);
+
+  definition.type = 'http://adlnet.gov/expapi/activities/cmi.interaction';
+  definition.interactionType = 'compound';
+
+  event.setScoredResult(score, maxScore, this, true);
+  if (event.data.statement.result) {
+    event.data.statement.result.duration = 'PT' + (Math.round(this.getTotalDuration() * 100) / 100) + 'S';
+  }
+
+  if (this.parent && (this.parent.contentId || this.parent.subContentId)) {
+    event.setContext(this);
+  }
+
+  return {
+    statement: event.data.statement,
+    children: children
+  };
+};
+
+MultiChoiceSet.prototype.showSolutions = function () {
+  if (this.showingResults) {
+    this.openSolutionView();
+  }
+};
+
+Object.keys(MultiChoiceQuestion).forEach(function (key) {
+  MultiChoiceSet[key] = MultiChoiceQuestion[key];
+});
+
+MultiChoiceSet.Question = MultiChoiceQuestion;
+H5P.MultiChoiceCFRD = MultiChoiceSet;
 })();

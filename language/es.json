@@ -331,60 +331,104 @@
                                      ]
                       },
                       {
-                          "label":  "Contexto (opcional)",
+                          "label":  "Modo de contexto",
+                          "description":  "Usar un contexto compartido para todas las preguntas, o un contexto distinto por pregunta.",
+                          "default":  "perQuestion",
+                          "options":  [
+                              {
+                                  "label":  "Por pregunta"
+                              },
+                              {
+                                  "label":  "General (igual para todas las preguntas)"
+                              }
+                          ]
+                      },
+                      {
+                          "label":  "Contexto general",
+                          "description":  "Se muestra junto a cada pregunta. Sube la imagen una sola vez.",
                           "fields":  [
-                                         {
-                                             "label":  "Texto de contexto",
-                                             "description":  "Texto de apoyo opcional que se muestra junto a la pregunta."
-                                         },
-                                         {
-                                             "label":  "Imagen de contexto",
-                                             "fields":  [
-                                                            {
-                                                                "label":  "Imagen",
-                                                                "description":  "Imagen de apoyo opcional que se muestra junto a la pregunta."
-                                                            },
-                                                            {
-                                                                "label":  "Deshabilitar acercamiento de imagen"
-                                                            }
-                                                        ]
-                                         }
-                                     ]
+                              {
+                                  "label":  "Texto de contexto",
+                                  "description":  "Texto de apoyo opcional mostrado junto a cada pregunta."
+                              },
+                              {
+                                  "label":  "Imagen de contexto",
+                                  "fields":  [
+                                      {
+                                          "label":  "Imagen",
+                                          "description":  "Imagen opcional mostrada junto a cada pregunta."
+                                      },
+                                      {
+                                          "label":  "Deshabilitar acercamiento de imagen"
+                                      }
+                                  ]
+                              }
+                          ]
                       },
                       {
-                          "label":  "Pregunta"
-                      },
-                      {
-                          "label":  "Opciones disponibles",
-                          "entity":  "opción",
+                          "label":  "Lista de preguntas",
+                          "entity":  "pregunta",
                           "field":  {
-                                        "label":  "Opción",
-                                        "fields":  [
-                                                       {
-                                                           "label":  "Texto"
-                                                       },
-                                                       {
-                                                           "label":  "Correcto"
-                                                       },
-                                                       {
-                                                           "label":  "Pistas y retroalimentación",
-                                                           "fields":  [
-                                                                          {
-                                                                              "label":  "Texto de pista",
-                                                                              "description":  "Pista para el usuario. Aparecerá antes de que el usuario compruebe su respuesta/respuestas."
-                                                                          },
-                                                                          {
-                                                                              "label":  "Mensaje que se muestra si se selecciona una respuesta",
-                                                                              "description":  "El mensaje aparecerá debajo de la respuesta al \"comprobar\" si se selecciona esta respuesta."
-                                                                          },
-                                                                          {
-                                                                              "label":  "Mensaje mostrado si la respuesta no es seleccionada",
-                                                                              "description":  "El mensaje aparecerá debajo de la respuesta al \"comprobar\" si esta respuesta no está seleccionada."
-                                                                          }
-                                                                      ]
-                                                       }
-                                                   ]
-                                    }
+                              "label":  "Pregunta y opciones",
+                              "fields":  [
+                                  {
+                                      "label":  "Pregunta"
+                                  },
+                                  {
+                                      "label":  "Contexto (opcional)",
+                                      "fields":  [
+                                                     {
+                                                         "label":  "Texto de contexto",
+                                                         "description":  "Texto de apoyo opcional que se muestra junto a la pregunta."
+                                                     },
+                                                     {
+                                                         "label":  "Imagen de contexto",
+                                                         "fields":  [
+                                                                        {
+                                                                            "label":  "Imagen",
+                                                                            "description":  "Imagen de apoyo opcional que se muestra junto a la pregunta."
+                                                                        },
+                                                                        {
+                                                                            "label":  "Deshabilitar acercamiento de imagen"
+                                                                        }
+                                                                    ]
+                                                     }
+                                                 ]
+                                  },
+                                  {
+                                      "label":  "Opciones disponibles",
+                                      "entity":  "opción",
+                                      "field":  {
+                                                    "label":  "Opción",
+                                                    "fields":  [
+                                                                   {
+                                                                       "label":  "Texto"
+                                                                   },
+                                                                   {
+                                                                       "label":  "Correcto"
+                                                                   },
+                                                                   {
+                                                                       "label":  "Pistas y retroalimentación",
+                                                                       "fields":  [
+                                                                                      {
+                                                                                          "label":  "Texto de pista",
+                                                                                          "description":  "Pista para el usuario. Aparecerá antes de que el usuario compruebe su respuesta/respuestas."
+                                                                                      },
+                                                                                      {
+                                                                                          "label":  "Mensaje que se muestra si se selecciona una respuesta",
+                                                                                          "description":  "El mensaje aparecerá debajo de la respuesta al \"comprobar\" si se selecciona esta respuesta."
+                                                                                      },
+                                                                                      {
+                                                                                          "label":  "Mensaje mostrado si la respuesta no es seleccionada",
+                                                                                          "description":  "El mensaje aparecerá debajo de la respuesta al \"comprobar\" si esta respuesta no está seleccionada."
+                                                                                      }
+                                                                                  ]
+                                                                   }
+                                                               ]
+                                                }
+                                  }
+                              ]
+                          }
                       },
                       {
                           "label":  "Retroalimentación Global",
@@ -536,6 +580,32 @@
                                          {
                                              "label":  "Descripción para las tecnologías de asistencia del botón \"Intentar de nuevo\"",
                                              "default":  "Vuelve a intentar la tarea. Borra todas tus respuestas y empieza de nuevo."
+                                         },
+                                         {
+                                             "label":  "Etiqueta del botón \"Siguiente\"",
+                                             "default":  "Siguiente pregunta"
+                                         },
+                                         {
+                                             "label":  "Etiqueta del botón que abre los resultados",
+                                             "default":  "Finalizar"
+                                         },
+                                         {
+                                             "label":  "Texto del número de pregunta",
+                                             "description":  "Indica la pregunta actual y el número total de preguntas. Las variables son :num y :total.",
+                                             "default":  "Pregunta :num de :total"
+                                         },
+                                         {
+                                             "label":  "Título de la vista de solución",
+                                             "default":  "Solución"
+                                         },
+                                         {
+                                             "label":  "Etiqueta del botón \"Cerrar\" de la vista de solución",
+                                             "default":  "Cerrar"
+                                         },
+                                         {
+                                             "label":  "Etiqueta del número de pregunta en la lista de soluciones",
+                                             "description":  "Indica el número de la pregunta en la lista de soluciones. La variable es :num.",
+                                             "default":  "Pregunta :num"
                                          }
                                      ]
                       },
@@ -965,6 +1035,53 @@
                                                         ]
                                          },
                                          {
+                                             "label":  "Vista de solución",
+                                             "description":  "Colores de la lista de soluciones que se abre desde la pantalla de resultados.",
+                                             "fields":  [
+                                                 {
+                                                     "label":  "Color de fondo de la vista de solución",
+                                                     "default":  "#ffffff"
+                                                 },
+                                                 {
+                                                     "label":  "Color de fondo del encabezado de la vista de solución",
+                                                     "description":  "Si no se define, usa el color de fondo de la vista de solución."
+                                                 },
+                                                 {
+                                                     "label":  "Color del borde del encabezado de la vista de solución",
+                                                     "default":  "#dddddd"
+                                                 },
+                                                 {
+                                                     "label":  "Color del título de la vista de solución",
+                                                     "description":  "Si no se define, usa el color del texto de la pregunta."
+                                                 },
+                                                 {
+                                                     "label":  "Color de la pregunta en la vista de solución",
+                                                     "description":  "Si no se define, usa el color del texto de la pregunta."
+                                                 },
+                                                 {
+                                                     "label":  "Color de la respuesta en la vista de solución",
+                                                     "description":  "Si no se define, usa el color del texto de la respuesta correcta."
+                                                 },
+                                                 {
+                                                     "label":  "Color del separador de la vista de solución",
+                                                     "description":  "Separador entre las preguntas de la lista de soluciones.",
+                                                     "default":  "#cccccc"
+                                                 },
+                                                 {
+                                                     "label":  "Color del botón de cierre de la vista de solución",
+                                                     "default":  "#1a73d9"
+                                                 },
+                                                 {
+                                                     "label":  "Color del botón de cierre de la vista de solución al pasar el cursor",
+                                                     "default":  "#1356a3"
+                                                 },
+                                                 {
+                                                     "label":  "Color del botón de cierre de la vista de solución al pulsarlo",
+                                                     "default":  "#104888"
+                                                 }
+                                             ]
+                                         },
+                                         {
                                              "label":  "Barra de desplazamiento",
                                              "description":  "Colores de las barras de desplazamiento del área de pregunta, alternativas y panel de contexto.",
                                              "fields":  [
@@ -997,7 +1114,9 @@
                                              "label":  "Habilitar botón \"Intentar de nuevo\""
                                          },
                                          {
-                                             "label":  "Habilitar el botón \"Mostrar solución\""
+                                             "label":  "Habilitar el botón \"Mostrar solución\"",
+                                             "description":  "Si está habilitado, un botón en la pantalla de resultados abre una lista de todas las preguntas con sus respuestas correctas.",
+                                             "default":  false
                                          },
                                          {
                                              "label":  "Habilitar botón \"Comprobar\""
@@ -1045,6 +1164,10 @@
                                          {
                                              "label":  "Mostrar puntuación",
                                              "description":  "Mostrar los puntos obtenidos por cada respuesta. Esta opción no será factible en el modo \u0027Respuesta única\u0027 o si estuviera habilitada la opción de \u0027Dar un punto a toda la tarea\u0027."
+                                         },
+                                         {
+                                             "label":  "Aplicar penalizaciones",
+                                             "description":  "Si está activada, cada respuesta incorrecta seleccionada resta puntos. Si está desactivada, las respuestas incorrectas seleccionadas no reducen la puntuación."
                                          }
                                      ]
                       },

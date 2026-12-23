@@ -278,60 +278,104 @@
                                      ]
                       },
                       {
-                          "label":  "Context (optional)",
+                          "label":  "Context mode",
+                          "description":  "Use one shared context for every question, or a different context per question.",
+                          "default":  "perQuestion",
+                          "options":  [
+                              {
+                                  "label":  "Per question"
+                              },
+                              {
+                                  "label":  "General (same for all questions)"
+                              }
+                          ]
+                      },
+                      {
+                          "label":  "General context",
+                          "description":  "Shown beside every question. Upload the image once.",
                           "fields":  [
-                                         {
-                                             "label":  "Context text",
-                                             "description":  "Optional supporting text shown beside the question."
-                                         },
-                                         {
-                                             "label":  "Context image",
-                                             "fields":  [
-                                                            {
-                                                                "label":  "Image",
-                                                                "description":  "Optional image shown beside the question."
-                                                            },
-                                                            {
-                                                                "label":  "Disable image zooming"
-                                                            }
-                                                        ]
-                                         }
-                                     ]
+                              {
+                                  "label":  "Context text",
+                                  "description":  "Optional supporting text shown beside every question."
+                              },
+                              {
+                                  "label":  "Context image",
+                                  "fields":  [
+                                      {
+                                          "label":  "Image",
+                                          "description":  "Optional image shown beside every question."
+                                      },
+                                      {
+                                          "label":  "Disable image zooming"
+                                      }
+                                  ]
+                              }
+                          ]
                       },
                       {
-                          "label":  "Question"
-                      },
-                      {
-                          "label":  "Available options",
-                          "entity":  "option",
+                          "label":  "List of questions",
+                          "entity":  "question",
                           "field":  {
-                                        "label":  "Option",
-                                        "fields":  [
-                                                       {
-                                                           "label":  "Text"
-                                                       },
-                                                       {
-                                                           "label":  "Correct"
-                                                       },
-                                                       {
-                                                           "label":  "Tips and feedback",
-                                                           "fields":  [
-                                                                          {
-                                                                              "label":  "Tip text",
-                                                                              "description":  "Hint for the user. This will appear before user checks his answer/answers."
-                                                                          },
-                                                                          {
-                                                                              "label":  "Message displayed if answer is selected",
-                                                                              "description":  "Message will appear below the answer on \"check\" if this answer is selected."
-                                                                          },
-                                                                          {
-                                                                              "label":  "Message displayed if answer is not selected",
-                                                                              "description":  "Message will appear below the answer on \"check\" if this answer is not selected."
-                                                                          }
-                                                                      ]
-                                                       }
-                                                   ]
-                                    }
+                              "label":  "Question & options",
+                              "fields":  [
+                                  {
+                                      "label":  "Question"
+                                  },
+                                  {
+                                      "label":  "Context (optional)",
+                                      "fields":  [
+                                                     {
+                                                         "label":  "Context text",
+                                                         "description":  "Optional supporting text shown beside the question."
+                                                     },
+                                                     {
+                                                         "label":  "Context image",
+                                                         "fields":  [
+                                                                        {
+                                                                            "label":  "Image",
+                                                                            "description":  "Optional image shown beside the question."
+                                                                        },
+                                                                        {
+                                                                            "label":  "Disable image zooming"
+                                                                        }
+                                                                    ]
+                                                     }
+                                                 ]
+                                  },
+                                  {
+                                      "label":  "Available options",
+                                      "entity":  "option",
+                                      "field":  {
+                                                    "label":  "Option",
+                                                    "fields":  [
+                                                                   {
+                                                                       "label":  "Text"
+                                                                   },
+                                                                   {
+                                                                       "label":  "Correct"
+                                                                   },
+                                                                   {
+                                                                       "label":  "Tips and feedback",
+                                                                       "fields":  [
+                                                                                      {
+                                                                                          "label":  "Tip text",
+                                                                                          "description":  "Hint for the user. This will appear before user checks his answer/answers."
+                                                                                      },
+                                                                                      {
+                                                                                          "label":  "Message displayed if answer is selected",
+                                                                                          "description":  "Message will appear below the answer on \"check\" if this answer is selected."
+                                                                                      },
+                                                                                      {
+                                                                                          "label":  "Message displayed if answer is not selected",
+                                                                                          "description":  "Message will appear below the answer on \"check\" if this answer is not selected."
+                                                                                      }
+                                                                                  ]
+                                                                   }
+                                                               ]
+                                                }
+                                  }
+                              ]
+                          }
                       },
                       {
                           "label":  "Overall Feedback",
@@ -483,6 +527,32 @@
                                          {
                                              "label":  "Assistive technology description for \"Retry\" button",
                                              "default":  "Retry the task. Reset all responses and start the task over again."
+                                         },
+                                         {
+                                             "label":  "Label for the \"Next\" button",
+                                             "default":  "Next question"
+                                         },
+                                         {
+                                             "label":  "Label for the button that opens the results",
+                                             "default":  "Finish"
+                                         },
+                                         {
+                                             "label":  "Question number text",
+                                             "description":  "Announces current question and total number of questions. Variables are :num and :total.",
+                                             "default":  "Question :num of :total"
+                                         },
+                                         {
+                                             "label":  "Title for the show solution view",
+                                             "default":  "Solution"
+                                         },
+                                         {
+                                             "label":  "Label for the \"Close\" button of the solution view",
+                                             "default":  "Close"
+                                         },
+                                         {
+                                             "label":  "Label for the question number in the solution list",
+                                             "description":  "Announces the question index in the solution list. Variable is :num.",
+                                             "default":  "Question :num"
                                          }
                                      ]
                       },
@@ -722,7 +792,9 @@
                                              "label":  "Enable \"Retry\" button"
                                          },
                                          {
-                                             "label":  "Enable \"Show Solution\" button"
+                                             "label":  "Enable \"Show Solution\" button",
+                                             "description":  "When enabled, a button on the results slide opens a list of all questions with their correct answers.",
+                                             "default":  false
                                          },
                                          {
                                              "label":  "Enable \"Check\" button"
@@ -770,6 +842,10 @@
                                          {
                                              "label":  "Show score points",
                                              "description":  "Show points earned for each answer. This will not be an option in \u0027Single answer\u0027 mode or if \u0027Give one point for the whole task\u0027 option is enabled."
+                                         },
+                                         {
+                                             "label":  "Apply penalties",
+                                             "description":  "When enabled, each selected incorrect answer subtracts points. When disabled, selected incorrect answers do not reduce the score."
                                          }
                                      ]
                       },
